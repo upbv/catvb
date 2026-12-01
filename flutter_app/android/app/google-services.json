@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "630297880226",
+    "project_id": "catvb-d3555",
+    "storage_bucket": "catvb-d3555.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:630297880226:android:6f5cce87d56e58e7b3d9fb",
+        "android_client_info": {
+          "package_name": "com.devmgr.flutter_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8wjxFcUrH4WZ_W50BIS3cpbgdwXbYTbU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
