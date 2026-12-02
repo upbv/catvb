@@ -13,6 +13,9 @@ class FcmService {
   /// 收到/刷新 FCM token 时回调（由 AppState 用于注册到后端）。
   static void Function(String token)? onToken;
 
+  /// 前台是否需要显示 FCM 通知（WebSocket 在线时由 WS 负责，避免重复弹窗）。
+  static bool Function()? shouldShowForeground;
+
   static Future<void> init() => _initFuture ??= _initOnce();
 
   static Future<void> _initOnce() async {
@@ -38,6 +41,7 @@ class FcmService {
   static String? get token => _token;
 
   static Future<void> _showNotification(RemoteMessage msg) async {
+    if (shouldShowForeground?.call() == false) return;
     final notif = msg.notification;
     if (notif == null) return;
     await SystemNotifications.show(title: notif.title ?? '', body: notif.body ?? '');

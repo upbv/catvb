@@ -469,6 +469,7 @@ class AppState extends ChangeNotifier {
       await FcmService.init();
     } catch (_) {}
     FcmService.onToken = (t) { _postFcmToken(t); };
+    FcmService.shouldShowForeground = () => !ws.isConnected;
     final token = FcmService.token;
     if (token != null && token.isNotEmpty) _postFcmToken(token);
   }
