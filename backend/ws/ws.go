@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"os"
 	"sync"
 
 	"device-manager/db"
@@ -13,7 +14,16 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-var jwtSecret = []byte("change-me-to-a-random-secret-in-production")
+var jwtSecret = []byte(jwtSecretFromEnv())
+
+// jwtSecretFromEnv 必须与 api 包签发 JWT 时使用同一个密钥，
+// 否则 WebSocket 端解析不出用户名，按用户定向推送会全部丢失。
+func jwtSecretFromEnv() string {
+	if s := os.Getenv("JWT_SECRET"); s != "" {
+		return s
+	}
+	return "change-me-to-a-random-secret-in-production"
+}
 
 func parseTokenUsername(tokenStr string) string {
 	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
@@ -36,10 +46,11 @@ var upgrader = websocket.Upgrader{
 
 // Hub 管理 WebSocket 连接
 type Hub struct {
-	mu       sync.RWMutex
-	clients  map[string]*websocket.Conn // token -> conn
-	agents   map[string]*AgentConn      // device_id -> agent conn
-	userMap  map[string][]string       // username -> []token
+	mu      sync.RWMutex
+	writeMu sync.Mutex // gorilla/websocket 不支持并发写同一个连接
+	clients map[string]*websocket.Conn // token -> conn
+	agents  map[string]*AgentConn      // device_id -> agent conn
+	userMap map[string][]string        // username -> []token
 }
 
 type AgentConn struct {
@@ -67,24 +78,46 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Parse token to get username
+	// Parse token to get username. 无效/过期 token 不允许建立 WS 连接。
 	username := parseTokenUsername(clientID)
+	if username == "" {
+		conn.WriteJSON(models.APIResponse{Code: 401, Message: "invalid token"})
+		return
+	}
 	H.mu.Lock()
+	// 同一个 token 重连（客户端复用 JWT）时替换旧连接，并避免 userMap 出现重复项。
+	oldConn := H.clients[clientID]
 	H.clients[clientID] = conn
-	if username != "" {
+	found := false
+	for _, t := range H.userMap[username] {
+		if t == clientID {
+			found = true
+			break
+		}
+	}
+	if !found {
 		H.userMap[username] = append(H.userMap[username], clientID)
 	}
 	H.mu.Unlock()
+	if oldConn != nil && oldConn != conn {
+		oldConn.Close()
+	}
 	defer func() {
 		H.mu.Lock()
-		delete(H.clients, clientID)
-		if username != "" {
+		// 只有当前连接仍属于自己时才清理，避免旧连接的 defer 误删新连接。
+		if H.clients[clientID] == conn {
+			delete(H.clients, clientID)
 			tokens := H.userMap[username]
-			for i, t := range tokens {
-				if t == clientID {
-					H.userMap[username] = append(tokens[:i], tokens[i+1:]...)
-					break
+			kept := tokens[:0]
+			for _, t := range tokens {
+				if t != clientID {
+					kept = append(kept, t)
 				}
+			}
+			if len(kept) == 0 {
+				delete(H.userMap, username)
+			} else {
+				H.userMap[username] = kept
 			}
 		}
 		H.mu.Unlock()
@@ -101,7 +134,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			agent, ok := H.agents[msg.DeviceID]
 			H.mu.RUnlock()
 			if ok {
-				agent.Conn.WriteJSON(msg)
+				H.writeJSON(agent.Conn, msg)
 			}
 		}
 	}
@@ -184,24 +217,46 @@ func HandleAgentWS(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// broadcastToClients 推送消息给所有订阅此设备的 Flutter app
+func (h *Hub) writeText(conn *websocket.Conn, data []byte) {
+	h.writeMu.Lock()
+	defer h.writeMu.Unlock()
+	conn.WriteMessage(websocket.TextMessage, data)
+}
+
+func (h *Hub) writeJSON(conn *websocket.Conn, v interface{}) {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	h.writeText(conn, data)
+}
+
+// BroadcastToUser 推送消息给某个用户的所有在线连接
 func (h *Hub) BroadcastToUser(username string, msg models.WSMessage) {
 	data, _ := json.Marshal(msg)
 	h.mu.RLock()
-	defer h.mu.RUnlock()
+	conns := make([]*websocket.Conn, 0, len(h.userMap[username]))
 	for _, token := range h.userMap[username] {
 		if conn, ok := h.clients[token]; ok {
-			conn.WriteMessage(websocket.TextMessage, data)
+			conns = append(conns, conn)
 		}
+	}
+	h.mu.RUnlock()
+	for _, conn := range conns {
+		h.writeText(conn, data)
 	}
 }
 
 func (h *Hub) BroadcastToAll(msg models.WSMessage) {
 	data, _ := json.Marshal(msg)
 	h.mu.RLock()
-	defer h.mu.RUnlock()
+	conns := make([]*websocket.Conn, 0, len(h.clients))
 	for _, conn := range h.clients {
-		conn.WriteMessage(websocket.TextMessage, data)
+		conns = append(conns, conn)
+	}
+	h.mu.RUnlock()
+	for _, conn := range conns {
+		h.writeText(conn, data)
 	}
 }
 
@@ -209,9 +264,13 @@ func (h *Hub) broadcastToClients(deviceID string, msg models.WSMessage) {
 	msg.DeviceID = deviceID
 	data, _ := json.Marshal(msg)
 	h.mu.RLock()
-	defer h.mu.RUnlock()
+	conns := make([]*websocket.Conn, 0, len(h.clients))
 	for _, conn := range h.clients {
-		conn.WriteMessage(websocket.TextMessage, data)
+		conns = append(conns, conn)
+	}
+	h.mu.RUnlock()
+	for _, conn := range conns {
+		h.writeText(conn, data)
 	}
 }
 
@@ -223,7 +282,7 @@ func (h *Hub) StartShellRPC(deviceID string, cols, rows int) {
 	if !ok {
 		return
 	}
-	agent.Conn.WriteJSON(models.WSMessage{
+	h.writeJSON(agent.Conn, models.WSMessage{
 		Type: "terminal_open",
 		Payload: map[string]interface{}{
 			"cols": cols,

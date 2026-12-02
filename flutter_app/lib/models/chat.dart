@@ -38,11 +38,17 @@ class ChatUser {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'account': account, 'username': username, 'email': email,
-    'gender': gender, 'phone': phone,
-    'bio': bio, 'bgImagePath': bgImagePath,
+    'id': id,
+    'account': account,
+    'username': username,
+    'email': email,
+    'gender': gender,
+    'phone': phone,
+    'bio': bio,
+    'bgImagePath': bgImagePath,
     'avatarPath': avatarPath,
-    'isAdmin': isAdmin, 'banned': banned,
+    'isAdmin': isAdmin,
+    'banned': banned,
     'bannedUntil': bannedUntil?.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
   };
@@ -59,8 +65,12 @@ class ChatUser {
     avatarPath: (j['avatar_path'] ?? j['avatarPath']) as String?,
     isAdmin: j['isAdmin'] as bool? ?? false,
     banned: j['banned'] as bool? ?? false,
-    bannedUntil: j['bannedUntil'] != null ? DateTime.parse(j['bannedUntil'] as String) : null,
-    createdAt: j['createdAt'] != null ? DateTime.parse(j['createdAt'] as String) : null,
+    bannedUntil: j['bannedUntil'] != null
+        ? DateTime.parse(j['bannedUntil'] as String)
+        : null,
+    createdAt: j['createdAt'] != null
+        ? DateTime.parse(j['createdAt'] as String)
+        : null,
   );
 }
 
@@ -82,8 +92,11 @@ class FriendRequest {
   }) : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'fromUserId': fromUserId, 'fromUsername': fromUsername,
-    'toUserId': toUserId, 'accepted': accepted,
+    'id': id,
+    'fromUserId': fromUserId,
+    'fromUsername': fromUsername,
+    'toUserId': toUserId,
+    'accepted': accepted,
     'createdAt': createdAt.toIso8601String(),
   };
 
@@ -93,38 +106,70 @@ class FriendRequest {
     fromUsername: j['fromUsername'] as String,
     toUserId: j['toUserId'] as String,
     accepted: j['accepted'] as bool? ?? false,
-    createdAt: j['createdAt'] != null ? DateTime.parse(j['createdAt'] as String) : null,
+    createdAt: j['createdAt'] != null
+        ? DateTime.parse(j['createdAt'] as String)
+        : null,
   );
 }
 
+enum ChatMsgStatus { sending, sent, failed }
+
 class ChatMsg {
-  final String id;
+  final String id; // 服务端消息 ID；发送中时为本地临时 ID
+  final String clientId; // 客户端生成，用于把乐观消息与服务端事件对账
   final String fromUserId;
   final String fromUsername;
   final String toId; // userId or teamId
   final String text;
   final DateTime time;
+  final ChatMsgStatus status;
 
   ChatMsg({
     required this.id,
+    String? clientId,
     required this.fromUserId,
     required this.fromUsername,
     required this.toId,
     required this.text,
     DateTime? time,
-  }) : time = time ?? DateTime.now();
+    this.status = ChatMsgStatus.sent,
+  }) : clientId = clientId ?? id,
+       time = time ?? DateTime.now();
+
+  ChatMsg copyWith({String? id, DateTime? time, ChatMsgStatus? status}) =>
+      ChatMsg(
+        id: id ?? this.id,
+        clientId: clientId,
+        fromUserId: fromUserId,
+        fromUsername: fromUsername,
+        toId: toId,
+        text: text,
+        time: time ?? this.time,
+        status: status ?? this.status,
+      );
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'fromUserId': fromUserId, 'fromUsername': fromUsername,
-    'toId': toId, 'text': text, 'time': time.toIso8601String(),
+    'id': id,
+    'clientId': clientId,
+    'fromUserId': fromUserId,
+    'fromUsername': fromUsername,
+    'toId': toId,
+    'text': text,
+    'time': time.toIso8601String(),
+    'status': status.name,
   };
 
   factory ChatMsg.fromJson(Map<String, dynamic> j) => ChatMsg(
     id: j['id'] as String,
+    clientId: j['clientId'] as String?,
     fromUserId: j['fromUserId'] as String,
     fromUsername: j['fromUsername'] as String,
     toId: j['toId'] as String,
     text: j['text'] as String,
     time: j['time'] != null ? DateTime.parse(j['time'] as String) : null,
+    status: ChatMsgStatus.values.firstWhere(
+      (s) => s.name == j['status'],
+      orElse: () => ChatMsgStatus.sent,
+    ),
   );
 }

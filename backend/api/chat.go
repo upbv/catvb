@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
 	"device-manager/db"
 	"device-manager/models"
@@ -27,8 +28,9 @@ func SendMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		ToUserId string `json:"to_user_id"`
-		Text     string `json:"text"`
+		ToUserId    string `json:"to_user_id"`
+		Text        string `json:"text"`
+		ClientMsgID string `json:"client_msg_id"`
 	}
 	json.NewDecoder(r.Body).Decode(&req)
 	if fromId == "" || req.ToUserId == "" || req.Text == "" {
@@ -41,16 +43,28 @@ func SendMessage(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, err.Error(), nil)
 		return
 	}
-	// Push to sender + receiver
-	ws.H.BroadcastToUser(username, models.WSMessage{Type: "chat_new", Payload: map[string]string{"from": fromId, "to": req.ToUserId, "from_username": username, "text": req.Text}})
-	if toUser, err := db.GetUserById(req.ToUserId); err == nil {
-		ws.H.BroadcastToUser(toUser.Username, models.WSMessage{Type: "chat_new", Payload: map[string]string{"from": fromId, "to": req.ToUserId, "from_username": username, "text": req.Text}})
-			// Also send FCM push for offline users
-			displayName := username
-			if user.Account != "" { displayName = user.Account }
-			SendFCMPush(req.ToUserId, displayName, req.Text)
+	// 同一条消息同时推给发送方（用于把乐观消息标记为已发送）和接收方。
+	// 带上服务端消息 ID 与 client_msg_id，客户端据此去重并把本地临时消息对账。
+	payload := map[string]string{
+		"id":            msgId,
+		"client_msg_id": req.ClientMsgID,
+		"from":          fromId,
+		"to":            req.ToUserId,
+		"from_username": username,
+		"text":          req.Text,
+		"created_at":    time.Now().Format("2006-01-02 15:04:05"),
 	}
-	writeJSON(w, 200, "sent", map[string]string{"id": msgId})
+	ws.H.BroadcastToUser(username, models.WSMessage{Type: "chat_new", Payload: payload})
+	if toUser, err := db.GetUserById(req.ToUserId); err == nil {
+		ws.H.BroadcastToUser(toUser.Username, models.WSMessage{Type: "chat_new", Payload: payload})
+		// Also send FCM push for offline users
+		displayName := username
+		if user.Account != "" {
+			displayName = user.Account
+		}
+		SendFCMPush(req.ToUserId, displayName, req.Text)
+	}
+	writeJSON(w, 200, "sent", map[string]string{"id": msgId, "created_at": payload["created_at"]})
 }
 
 func GetMessages(w http.ResponseWriter, r *http.Request) {
