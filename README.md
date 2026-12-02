@@ -31,6 +31,7 @@
 - 单机 / 单 NAS 的轻量监控面板
 - 无账号体系，服务端本机采集
 - Flutter 桌面风格 UI（macOS 风）
+- 发布：[`nas-v1.0.0`](https://github.com/upbv/catvb/releases/tag/nas-v1.0.0)
 
 > [!NOTE]
 > 两个产品使用同一仓库的不同分支，代码、部署和发布完全独立。版本一功能更全，版本二更轻量、更适合挂在 NAS 上。
@@ -1033,6 +1034,7 @@ Flutter 3.50 起 `IconData` 不可被继承，必须使用 `font_awesome_flutter
 - 远程：`git@github.com:upbv/catvb.git`
 - 分支：`nas`
 - 目录：`server/`、`app/`、`dashboard/`（空 Java 模板）
+- Release：[`nas-v1.0.0`](https://github.com/upbv/catvb/releases/tag/nas-v1.0.0)
 - 早期独立仓库：`upbv/app`（保留作历史，以 `nas` 分支为准）
 
 ---
