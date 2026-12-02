@@ -95,6 +95,25 @@ class AppState extends ChangeNotifier {
   final Map<String, String> _smtp = {'host': '', 'port': '587', 'user': '', 'pass': '', 'from': '', 'sender': 'catvb'};
   Map<String, String> get smtpConfig => _smtp;
   void setSmtp(String key, String value) async { _smtp[key] = value; if (key == 'user') _smtp['from'] = value; notifyListeners(); try { await http.post(Uri.parse('${api.baseUrl}/api/smtp/config'), headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ${api.token}'}, body: jsonEncode(_smtp)); } catch (_) {} }
+
+  /// 从服务器加载已有 SMTP 配置，避免表单用默认端口覆盖服务器设置。
+  Future<void> loadSmtpConfig() async {
+    try {
+      final res = await http.get(Uri.parse('${api.baseUrl}/api/smtp/config'),
+          headers: {'Authorization': 'Bearer ${api.token}'});
+      final body = jsonDecode(res.body);
+      if (body['code'] == 200 && body['data'] != null) {
+        final d = body['data'] as Map<String, dynamic>;
+        _smtp['host'] = (d['host'] ?? '').toString();
+        _smtp['port'] = (d['port'] ?? '587').toString();
+        _smtp['user'] = (d['user'] ?? '').toString();
+        _smtp['pass'] = (d['pass'] ?? '').toString();
+        _smtp['from'] = (d['from'] ?? '').toString();
+        _smtp['sender'] = (d['sender'] ?? 'catvb').toString();
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
   void setAvatarLocal(String path) { _avatarPath = path; SharedPreferences.getInstance().then((p) => p.setString('avatar', path)); notifyListeners(); }
   void setAvatar(String path) { setAvatarLocal(path); _syncProfile({'avatar_path': path}); }
 
@@ -129,6 +148,7 @@ class AppState extends ChangeNotifier {
       await _saveLogin(api.baseUrl, d['token'], d['username'], isAdmin: d['is_admin'] == true,
         email: d['email'] ?? '', avatarPath: d['avatar_path'] ?? '', bgPath: d['bg_path'] ?? '',
         account: d['account'] ?? username, userId: d['user_id']?.toString() ?? '');
+      if (_isAdmin) await loadSmtpConfig();
       return true;
     } else { _error = res['message'] ?? 'Login failed'; notifyListeners(); return false; }
   }
@@ -145,6 +165,7 @@ class AppState extends ChangeNotifier {
       _isAdmin = prefs.getBool('isAdmin') ?? false;
       AppTheme.isDark = prefs.getBool('dark_mode') ?? false;
       _userId = prefs.getString('userId') ?? ''; _loggedIn = true;
+      if (_isAdmin) await loadSmtpConfig();
       _initUser(); await prefs.setString('userId', _userId);
       await _restoreFromCache(); ws.connect(serverUrl, token);
       ws.addListener(_onWsMessage); SystemNotifications.init(); _registerFcm(); notifyListeners();
