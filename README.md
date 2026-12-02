@@ -485,6 +485,9 @@ flutter build apk --release
 > [!NOTE]
 > 当前 Android 构建组合为 Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 / google-services 4.6.0，与 Flutter 3.50.x 配套。切回旧版 Flutter（3.38/3.41 等）时这些版本可能不兼容。
 
+> [!NOTE]
+> `file_picker 11.x` 在 AGP 9 + `android.builtInKotlin=false` 下不会自动应用 Kotlin 插件。项目已通过 `third_party/file_picker` + `dependency_overrides` 固定并修复（强制 KGP、JVM target 17），`flutter pub get` 会自动使用本地版本。
+
 > [!TIP]
 > 项目已在 `android/settings.gradle.kts` 和 `android/build.gradle.kts` 中配置阿里云 Maven 镜像（官方源兜底）。Flutter embedding 构件默认从 Google 下载，国内建议设置：
 >
@@ -501,7 +504,7 @@ flutter run -d emulator-5554
 ```
 
 > [!IMPORTANT]
-> Android 9+ 默认禁止明文 HTTP。生产请使用 HTTPS，或在 manifest / network security config 中放行（仅调试）。
+> 主 manifest 已启用 `android:usesCleartextTraffic="true"`，便于连接 HTTP 自建服务器（当前默认服务器就是 HTTP）。生产环境请改用 HTTPS 并移除该配置。
 
 **6. 部署 Agent**
 
@@ -691,7 +694,7 @@ WantedBy=multi-user.target
 - **文件下载** — `GET /api/files/{id}` 未鉴权；不要存放敏感文件
 - **CORS** — 当前为 `*`；生产建议在反向代理层限制来源
 - **SSH 凭据** — 客户端直连凭据保存在 SharedPreferences（未加密）；后端按请求传递；建议改用密钥登录
-- **明文 HTTP** — 客户端 / Agent 默认 HTTP；生产使用 TLS
+- **明文 HTTP** — 客户端 / Agent 默认 HTTP；Android 主 manifest 已启用 `usesCleartextTraffic`（仅便于自建服务器调试），生产应改用 TLS 并移除
 - **端口暴露** — API / WS 同端口；防火墙只放行必要端口
 
 ### 🧯 已知问题与限制
@@ -700,7 +703,7 @@ WantedBy=multi-user.target
 - **Web 平台** — `lib/main.dart` 使用 `dart:io`，无法 `flutter build web`
 - **未完成页面** — `lib/screens/file_manager.dart` 调用了 `SshService` 中不存在的 4 个方法，且未被引用；`flutter analyze` 会报 4 个错误，但不影响构建
 - **Chrome 检测** — `flutter doctor` 可能提示找不到 `google-chrome`，不影响移动端 / 桌面端
-- **Android 明文 HTTP / INTERNET** — 主 manifest 已有 INTERNET；使用 HTTP 需处理 Android 9+ 明文流量限制
+- **Android 明文 HTTP / INTERNET** — 主 manifest 已有 INTERNET，并已开启 `usesCleartextTraffic` 以连接 HTTP 自建服务器；生产建议 HTTPS
 - **FCM 仅 Android** — `lib/main.dart` 只在 `Platform.isAndroid` 时初始化 Firebase
 - **多实例限制** — 验证码存内存；WebSocket Hub 为单进程内存结构；Redis 仅做部分查询缓存
 

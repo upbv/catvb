@@ -30,6 +30,11 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+dependency_overrides:
+  # 修复 file_picker 11.x 在 AGP 9 + builtInKotlin=false 下不编译 Kotlin 的问题
+  file_picker:
+    path: third_party/file_picker
+
 flutter:
   uses-material-design: true
   assets:
