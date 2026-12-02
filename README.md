@@ -26,20 +26,20 @@
 - 设备指标、SSH 运维、聊天、团队、文件、审计
 - Go 后端 + Go Agent + Flutter 客户端（Android / Linux）
 
-**版本二 · NAS / 系统监控版**（姊妹仓库 `upbv/app`）
+**版本二 · NAS / 系统监控版**（本仓库 `nas` 分支）
 
 - 单机 / 单 NAS 的轻量监控面板
 - 无账号体系，服务端本机采集
 - Flutter 桌面风格 UI（macOS 风）
 
 > [!NOTE]
-> 两版代码库独立、可分开部署。版本一功能更全，版本二更轻量、更适合挂在 NAS 上。
+> 两个产品使用同一仓库的不同分支，代码、部署和发布完全独立。版本一功能更全，版本二更轻量、更适合挂在 NAS 上。
 
 ## 一、版本沿革
 
 - **2026-06** — 早期 Node.js 骨架（`express` + `mysql2`）。`server.js`、`app/index.html` 在历史里始终是 0 字节空文件，实际代码未提交；早期分支/标签未包含在本公开仓库。
 - **2026-07** — 重写为 **Go 后端 + Go Agent + Flutter 客户端**，加入设备监控、SSH、聊天、团队等功能（提交信息 `app build with chat`）。
-- **2026-11** — 独立出轻量的 **NAS / 系统监控面板**（`upbv/app`），专注本机监控大屏。
+- **2026-11** — 独立出轻量的 **NAS / 系统监控面板**（早期仓库 `upbv/app`，现迁至本仓库 `nas` 分支），专注本机监控大屏。
 
 > [!TIP]
 > 如果你记忆中的“聊天版”是更早的 Node.js 版本：源码已不在仓库中，当前聊天功能是版本一里的 Go + Flutter 实现。
@@ -710,7 +710,7 @@ WantedBy=multi-user.target
 ## 三、版本二：NAS / 系统监控版（dashboard）
 
 > [!NOTE]
-> 代码位置：`~/Projects/github/app`（远程 `upbv/app`）。没有账号体系，服务端**必须在被监控的机器上运行**（本机采集），适合 NAS、HomeLab、单台 VPS 的监控大屏。
+> 代码位置：本仓库 `nas` 分支（`git clone -b nas git@github.com:upbv/catvb.git`）。没有账号体系，服务端**必须在被监控的机器上运行**（本机采集），适合 NAS、HomeLab、单台 VPS 的监控大屏。
 
 ### ✨ 功能特性
 
@@ -1028,11 +1028,12 @@ Flutter 3.50 起 `IconData` 不可被继承，必须使用 `font_awesome_flutter
 - 目录：`backend/`、`agent/`、`flutter_app/`
 - 说明：本公开仓库为脱敏后的快照，早期 Node.js 阶段的历史分支/标签未包含在内
 
-**版本二（姊妹仓库）**
+**版本二（本仓库 `nas` 分支）**
 
-- 远程：`git@github.com:upbv/app.git`
-- 分支：`main`
+- 远程：`git@github.com:upbv/catvb.git`
+- 分支：`nas`
 - 目录：`server/`、`app/`、`dashboard/`（空 Java 模板）
+- 早期独立仓库：`upbv/app`（保留作历史，以 `nas` 分支为准）
 
 ---
 
