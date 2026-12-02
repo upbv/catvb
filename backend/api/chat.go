@@ -45,6 +45,7 @@ func SendMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	// 同一条消息同时推给发送方（用于把乐观消息标记为已发送）和接收方。
 	// 带上服务端消息 ID 与 client_msg_id，客户端据此去重并把本地临时消息对账。
+	now := time.Now()
 	payload := map[string]string{
 		"id":            msgId,
 		"client_msg_id": req.ClientMsgID,
@@ -52,7 +53,8 @@ func SendMessage(w http.ResponseWriter, r *http.Request) {
 		"to":            req.ToUserId,
 		"from_username": username,
 		"text":          req.Text,
-		"created_at":    time.Now().Format("2006-01-02 15:04:05"),
+		"created_at":    now.Format("2006-01-02 15:04:05"),
+		"ts":            strconv.FormatInt(now.UnixMilli(), 10),
 	}
 	ws.H.BroadcastToUser(username, models.WSMessage{Type: "chat_new", Payload: payload})
 	if toUser, err := db.GetUserById(req.ToUserId); err == nil {

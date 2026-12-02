@@ -610,6 +610,14 @@ class AppState extends ChangeNotifier {
   String _newLocalId() =>
       'l_${DateTime.now().microsecondsSinceEpoch}_${_clientMsgSeq++}';
 
+  /// 优先使用服务端毫秒时间戳并转成本地时间；旧服务端回退到 created_at。
+  DateTime _parseChatTime(dynamic ts, dynamic createdAt) {
+    final ms = int.tryParse(ts?.toString() ?? '');
+    if (ms != null) return DateTime.fromMillisecondsSinceEpoch(ms);
+    final parsed = DateTime.tryParse(createdAt?.toString() ?? '');
+    return parsed == null ? DateTime.now() : parsed.toLocal();
+  }
+
   void setActiveChat(String? otherId) {
     _activeChatUserId = otherId;
     if (otherId != null && (_unread[otherId] ?? 0) > 0) {
@@ -656,7 +664,7 @@ class AppState extends ChangeNotifier {
           fromUsername: m['from_username']?.toString() ?? '',
           toId: m['to_user_id']?.toString() ?? '',
           text: m['text']?.toString() ?? '',
-          time: DateTime.tryParse(m['created_at']?.toString() ?? ''),
+          time: _parseChatTime(m['ts'], m['created_at']),
         ),
       );
     }
@@ -831,8 +839,7 @@ class AppState extends ChangeNotifier {
     final byClient = clientId.isEmpty
         ? -1
         : list.indexWhere((m) => m.clientId == clientId);
-    final time =
-        DateTime.tryParse((p['created_at'] ?? '').toString()) ?? DateTime.now();
+    final time = _parseChatTime(p['ts'], p['created_at']);
 
     if (mine) {
       final idx = byClient != -1 ? byClient : byServer;

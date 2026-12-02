@@ -460,9 +460,20 @@ func GetChatMessages(userId1, userId2 string, limit int) ([]map[string]interface
 	defer rows.Close()
 	var msgs []map[string]interface{}
 	for rows.Next() {
-		var id, from, to, text, createdAt string
-		rows.Scan(&id, &from, &to, &text, &createdAt)
-		msgs = append(msgs, map[string]interface{}{"id": id, "from_user_id": from, "to_user_id": to, "text": text, "created_at": createdAt})
+		var id, from, to, text string
+		var createdAt time.Time
+		if err := rows.Scan(&id, &from, &to, &text, &createdAt); err != nil {
+			continue
+		}
+		msgs = append(msgs, map[string]interface{}{
+			"id":           id,
+			"from_user_id": from,
+			"to_user_id":   to,
+			"text":         text,
+			"created_at":   createdAt.Format("2006-01-02 15:04:05"),
+			// 毫秒时间戳，客户端转本地时间显示；created_at 保留给旧客户端。
+			"ts": createdAt.UnixMilli(),
+		})
 	}
 	return msgs, nil
 }
