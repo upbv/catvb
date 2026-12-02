@@ -464,11 +464,23 @@ class AppState extends ChangeNotifier {
   Future<String?> requestPasswordReset(String email) async => generateVCode(email);
   Future<bool> resetPassword(String email, String code, String newPass) async { if (!await verifyCode(email, code)) { _error = 'Invalid code'; notifyListeners(); return false; } _error = null; notifyListeners(); return true; }
 
-  void _registerFcm() {
+  void _registerFcm() async {
+    try {
+      await FcmService.init();
+    } catch (_) {}
+    FcmService.onToken = (t) { _postFcmToken(t); };
     final token = FcmService.token;
-    if (token != null && token.isNotEmpty) {
-      http.post(Uri.parse('${api.baseUrl}/api/fcm/register'), headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ${api.token}'}, body: jsonEncode({'token': token}));
-    }
+    if (token != null && token.isNotEmpty) _postFcmToken(token);
+  }
+
+  Future<void> _postFcmToken(String token) async {
+    try {
+      await http.post(
+        Uri.parse('${api.baseUrl}/api/fcm/register'),
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ${api.token}'},
+        body: jsonEncode({'token': token}),
+      );
+    } catch (_) {}
   }
 
   List<ChatMsg> searchMessages(String q) { return []; }

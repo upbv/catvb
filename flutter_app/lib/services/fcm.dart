@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'notifications.dart';
@@ -5,14 +8,22 @@ import 'notifications.dart';
 class FcmService {
   static final _messaging = FirebaseMessaging.instance;
   static String? _token;
+  static Future<void>? _initFuture;
 
-  static Future<void> init() async {
-    // Request permission
+  /// 收到/刷新 FCM token 时回调（由 AppState 用于注册到后端）。
+  static void Function(String token)? onToken;
+
+  static Future<void> init() => _initFuture ??= _initOnce();
+
+  static Future<void> _initOnce() async {
+    if (!Platform.isAndroid) return;
+    await Firebase.initializeApp();
     await _messaging.requestPermission(alert: true, badge: true, sound: true);
-
-    // Get token
     _token = await _messaging.getToken();
-    _messaging.onTokenRefresh.listen((t) => _token = t);
+    _messaging.onTokenRefresh.listen((t) {
+      _token = t;
+      onToken?.call(t);
+    });
 
     // Foreground messages
     FirebaseMessaging.onMessage.listen(_showNotification);
@@ -21,8 +32,7 @@ class FcmService {
     FirebaseMessaging.onMessageOpenedApp.listen((_) {});
 
     // Cold start tap
-    final initial = await _messaging.getInitialMessage();
-    if (initial != null) {}
+    await _messaging.getInitialMessage();
   }
 
   static String? get token => _token;
