@@ -231,6 +231,8 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	cache.InvalidateUserList()
 	// Notify ALL of this user's devices
 	ws.H.BroadcastToUser(username, models.WSMessage{Type: "user_info_update", Payload: map[string]string{"username": username}})
+	// Refresh profile/avatar data on every client (not only this user's devices)
+	ws.H.BroadcastToAll(models.WSMessage{Type: "user_list_changed"})
 	writeJSON(w, 200, "profile updated", nil)
 }
 

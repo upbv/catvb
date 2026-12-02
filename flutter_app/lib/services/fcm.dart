@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import 'notifications.dart';
 
 class FcmService {
   static final _messaging = FirebaseMessaging.instance;
@@ -29,13 +30,6 @@ class FcmService {
   static Future<void> _showNotification(RemoteMessage msg) async {
     final notif = msg.notification;
     if (notif == null) return;
-    await FlutterLocalNotificationsPlugin().show(
-      id: msg.hashCode % 100000,
-      title: notif.title ?? '',
-      body: notif.body ?? '',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('fcm', 'Push', importance: Importance.high, priority: Priority.high),
-      ),
-    );
+    await SystemNotifications.show(title: notif.title ?? '', body: notif.body ?? '');
   }
 }

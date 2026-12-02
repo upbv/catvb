@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../providers/app_state.dart';
+import '../services/avatar_cache.dart';
 
 class UserAvatar extends StatelessWidget {
   final String userId;
@@ -14,14 +15,23 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final user = app.allUsers.where((u) => u.id == userId).firstOrNull;
-    final av = user?.avatarPath;
+    final fromUser = user?.avatarPath?.trim() ?? '';
+    // 用户列表可能还没刷新到最新头像，回退到统一的头像地址缓存。
+    final av = fromUser.isNotEmpty ? fromUser : AvatarCache.get(userId);
     final s = size;
 
     if (av != null && av.isNotEmpty && av.startsWith('http')) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: CachedNetworkImage(imageUrl: av, width: s, height: s, fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => _letter(s)),
+        child: CachedNetworkImage(
+          imageUrl: av,
+          width: s,
+          height: s,
+          fit: BoxFit.cover,
+          fadeInDuration: const Duration(milliseconds: 150),
+          placeholder: (_, __) => _letter(s),
+          errorWidget: (_, __, ___) => _letter(s),
+        ),
       );
     }
     return ClipRRect(borderRadius: BorderRadius.circular(8), child: _letter(s));

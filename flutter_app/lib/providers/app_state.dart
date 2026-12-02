@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../models/chat.dart';
 import '../theme.dart';
 import '../services/api.dart';
+import '../services/avatar_cache.dart';
 import '../services/fcm.dart';
 import '../services/notifications.dart';
 import '../services/ws.dart';
@@ -115,7 +116,12 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
   void setAvatarLocal(String path) { _avatarPath = path; SharedPreferences.getInstance().then((p) => p.setString('avatar', path)); notifyListeners(); }
-  void setAvatar(String path) { setAvatarLocal(path); _syncProfile({'avatar_path': path}); }
+  void setAvatar(String path) {
+    setAvatarLocal(path);
+    AvatarCache.set(_userId, path);
+    updateUserFields(_userId, avatarPath: path);
+    _syncProfile({'avatar_path': path});
+  }
 
   Future<bool> _syncProfile(Map<String, dynamic> data) async {
     try { final res = await api.updateProfile(data); return res['code'] == 200; } catch (_) { return false; }
@@ -126,11 +132,16 @@ class AppState extends ChangeNotifier {
     final idx = _users.indexWhere((u) => u.id == _userId);
     if (idx != -1) {
       final u = _users[idx];
+      final newAvatar = (data['avatar_path'] ?? u.avatarPath)?.toString() ?? '';
       _users[idx] = ChatUser(id: u.id, username: u.username, account: u.account,
         email: data['email'] ?? u.email, gender: data['gender'] ?? u.gender,
         phone: data['phone'] ?? u.phone, address: data['address'] ?? u.address,
         bio: data['bio'] ?? u.bio, isAdmin: u.isAdmin, banned: u.banned, bannedUntil: u.bannedUntil,
-        createdAt: u.createdAt, bgImagePath: data['bg_path'] ?? u.bgImagePath, avatarPath: u.avatarPath);
+        createdAt: u.createdAt, bgImagePath: data['bg_path'] ?? u.bgImagePath, avatarPath: newAvatar);
+      if (newAvatar.isNotEmpty) {
+        AvatarCache.set(u.id, newAvatar);
+        if (u.id == _userId) _avatarPath = newAvatar;
+      }
       notifyListeners(); _cacheProfile();
     }
     return ok;
@@ -168,7 +179,7 @@ class AppState extends ChangeNotifier {
       if (_isAdmin) await loadSmtpConfig();
       _initUser(); await prefs.setString('userId', _userId);
       await _restoreFromCache(); ws.connect(serverUrl, token);
-      ws.addListener(_onWsMessage); SystemNotifications.init(); _registerFcm(); notifyListeners();
+      ws.addListener(_onWsMessage); await SystemNotifications.init(); _registerFcm(); notifyListeners();
       await loadDevices();
       fetchUsers().then((_) { _cacheProfile(); loadFriends(); loadChatHistory(); loadTeams(); });
     }
@@ -186,7 +197,7 @@ class AppState extends ChangeNotifier {
     await prefs.setBool('isAdmin', _isAdmin); await prefs.setString('userId', _userId);
     if (avatarPath.isNotEmpty) await prefs.setString('avatar', avatarPath);
     _initUser(email: email); await _restoreFromCache();
-    ws.connect(serverUrl, token); ws.addListener(_onWsMessage); SystemNotifications.init();
+    ws.connect(serverUrl, token); ws.addListener(_onWsMessage); await SystemNotifications.init();
     notifyListeners();
     loadDevices(); loadIncidents();
     fetchUsers().then((_) { _cacheProfile(); loadFriends(); loadChatHistory(); loadTeams(); });
@@ -248,6 +259,7 @@ class AppState extends ChangeNotifier {
     _loggedIn = false; _username = ''; _avatarPath = null; _userId = ''; _account = '';
     _isAdmin = false; _devices.clear(); _latestMetrics.clear(); _onlineStatus.clear();
     _users.clear(); _friends.clear(); _incoming.clear(); _following.clear(); _chats.clear();
+    AvatarCache.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token'); await prefs.remove('server_url'); notifyListeners();
   }
@@ -275,11 +287,14 @@ class AppState extends ChangeNotifier {
       for (final u in users) {
         final id = u['id']?.toString() ?? ''; final uname = u['username']?.toString() ?? '';
         final acct = u['account']?.toString() ?? uname; final existing = _users.indexWhere((x) => x.id == id);
+        final av = u['avatar_path']?.toString() ?? '';
+        if (id.isNotEmpty) AvatarCache.set(id, av);
+        if (id == _userId && av.isNotEmpty) _avatarPath = av;
         final chatUser = ChatUser(id: id, username: acct.isNotEmpty ? acct : uname, account: acct,
           email: u['email']?.toString() ?? '', bio: u['bio']?.toString() ?? '',
           gender: u['gender']?.toString() ?? '', phone: u['phone']?.toString() ?? '',
           address: u['address']?.toString() ?? '', bgImagePath: u['bg_path']?.toString() ?? '',
-          avatarPath: u['avatar_path']?.toString() ?? '',
+          avatarPath: av,
           isAdmin: u['is_admin'] == true || u['is_admin'] == 1, createdAt: DateTime.tryParse(u['created_at']?.toString() ?? '') ?? DateTime.now());
         if (existing != -1) { _users[existing] = chatUser; } else { _users.add(chatUser); }
       }
