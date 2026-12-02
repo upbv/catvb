@@ -1,0 +1,12 @@
+# Build outputs
+app/build/
+app/.dart_tool/
+app/android/.gradle/
+app/linux/flutter/ephemeral/
+server/dashboard-server
+
+# Release artifacts
+dist/
+*.apk
+*.tar.gz
+*.zip
