@@ -556,7 +556,7 @@ class _ChatScreenState extends State<ChatScreen>
           ),
         ),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           decoration: BoxDecoration(
             color: AppTheme.white,
             border: Border(top: BorderSide(color: AppTheme.border)),
@@ -569,11 +569,12 @@ class _ChatScreenState extends State<ChatScreen>
                   GestureDetector(
                     onTap: () => _pickImg(a),
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppTheme.bg,
-                        borderRadius: BorderRadius.circular(8),
+                        shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.image_outlined,
@@ -607,15 +608,16 @@ class _ChatScreenState extends State<ChatScreen>
                     ),
                 ],
               ),
-              SizedBox(width: 4),
+              SizedBox(width: 6),
               GestureDetector(
                 onTap: () => _pickFile(a),
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppTheme.bg,
-                    borderRadius: BorderRadius.circular(8),
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.attach_file,
@@ -628,16 +630,33 @@ class _ChatScreenState extends State<ChatScreen>
               Expanded(
                 child: TextField(
                   controller: _msgCtrl,
-                  style: TextStyle(color: AppTheme.black, fontSize: 13),
+                  style: TextStyle(color: AppTheme.black, fontSize: 14),
+                  textInputAction: TextInputAction.send,
                   decoration: InputDecoration(
                     hintText: 'Message...',
                     hintStyle: TextStyle(
                       color: AppTheme.textTertiary,
                       fontSize: 13,
                     ),
-                    border: InputBorder.none,
                     filled: true,
                     fillColor: AppTheme.bg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   cursorColor: AppTheme.black,
                   onSubmitted: (_) => _send(a),
@@ -647,9 +666,13 @@ class _ChatScreenState extends State<ChatScreen>
               GestureDetector(
                 onTap: _uploading ? null : () => _send(a),
                 child: Container(
-                  width: 36,
-                  height: 36,
-                  color: _uploading ? AppTheme.textTertiary : AppTheme.black,
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _uploading ? AppTheme.textTertiary : AppTheme.black,
+                    shape: BoxShape.circle,
+                  ),
                   child: _uploading
                       ? SizedBox(
                           width: 16,
@@ -1089,7 +1112,7 @@ class _ChatScreenState extends State<ChatScreen>
           ),
         ),
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           decoration: BoxDecoration(
             color: AppTheme.white,
             border: Border(top: BorderSide(color: AppTheme.border)),
@@ -1102,11 +1125,12 @@ class _ChatScreenState extends State<ChatScreen>
                   GestureDetector(
                     onTap: () => _pickImg(a),
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppTheme.bg,
-                        borderRadius: BorderRadius.circular(8),
+                        shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.image_outlined,
@@ -1140,15 +1164,16 @@ class _ChatScreenState extends State<ChatScreen>
                     ),
                 ],
               ),
-              SizedBox(width: 4),
+              SizedBox(width: 6),
               GestureDetector(
                 onTap: () => _pickFile(a),
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppTheme.bg,
-                    borderRadius: BorderRadius.circular(8),
+                    shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.attach_file,
@@ -1157,20 +1182,37 @@ class _ChatScreenState extends State<ChatScreen>
                   ),
                 ),
               ),
-              SizedBox(width: 4),
+              SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: _msgCtrl,
-                  style: TextStyle(color: AppTheme.black, fontSize: 13),
+                  style: TextStyle(color: AppTheme.black, fontSize: 14),
+                  textInputAction: TextInputAction.send,
                   decoration: InputDecoration(
                     hintText: 'Message...',
                     hintStyle: TextStyle(
                       color: AppTheme.textTertiary,
                       fontSize: 13,
                     ),
-                    border: InputBorder.none,
                     filled: true,
                     fillColor: AppTheme.bg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                   cursorColor: AppTheme.black,
                   onSubmitted: (_) => _sendTeam(a),
@@ -1180,9 +1222,13 @@ class _ChatScreenState extends State<ChatScreen>
               GestureDetector(
                 onTap: () => _sendTeam(a),
                 child: Container(
-                  width: 36,
-                  height: 36,
-                  color: AppTheme.black,
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTheme.black,
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(Icons.send, color: AppTheme.white, size: 16),
                 ),
               ),

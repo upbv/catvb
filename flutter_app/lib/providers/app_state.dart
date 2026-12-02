@@ -988,7 +988,9 @@ class AppState extends ChangeNotifier {
   Future<void> loadTeamChatHistory(String teamId) async {
     final msgs = await api.getTeamMessages(teamId);
     if (msgs.isNotEmpty) {
-      _teamMessages[teamId] = msgs.map((m) {
+      // 接口按时间倒序返回（新→旧）；内部统一存成旧→新，
+      // 这样实时追加和发送方乐观消息都能直接 add 到末尾。
+      _teamMessages[teamId] = msgs.reversed.map((m) {
         m['from'] = m['from_user_id'] ?? m['from'];
         m['from_username'] = m['from_username'] ?? '';
         return m;
