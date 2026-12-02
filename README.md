@@ -535,7 +535,7 @@ SMTP 未配置时，发验证码接口返回 `SMTP not configured`。
 管理员登录 → 左侧 **Integrations** → **SMTP Configuration**：
 
 - SMTP Host：`smtp.qq.com` / `smtp.163.com` / `smtp.gmail.com`
-- Port：`587`
+- Port：`587`（STARTTLS）或 `465`（SSL）
 - Email：发件邮箱
 - Password：QQ/163 的**授权码**；Gmail 的 App Password
 - Sender Name：`catvb`
@@ -554,7 +554,7 @@ curl -s -X POST http://127.0.0.1:7001/api/smtp/config \
 ```
 
 > [!WARNING]
-> 后端使用 Go `net/smtp` 的 STARTTLS，**只支持 587 这类端口，不支持 465 隐式 SSL**。SMTP 密码在 `settings` 表中**明文存储**；验证码保存在后端内存（10 分钟），重启即失效。
+> 后端支持 **587 STARTTLS** 和 **465 隐式 TLS**；部分 VPS 会断开 587，可改用 465。SMTP 密码在 `settings` 表中**明文存储**；验证码保存在后端内存（10 分钟），重启即失效。
 
 > [!TIP]
 > 本地测试可用 Mailpit（SMTP 1025 / Web UI 8025），Host 填 `127.0.0.1`、Port `1025`，无需真实邮箱。
@@ -983,7 +983,7 @@ flutter build apk --release --dart-define=DASH_API=http://192.168.1.10:9747
 
 **Q3：发验证码提示 `SMTP not configured`？**
 
-按「配置 SMTP」一节设置；端口用 587，不要用 465；QQ/163 用授权码。
+按「配置 SMTP」一节设置；端口用 587（STARTTLS）或 465（SSL），部分网络会断开 587；QQ/163 用授权码。
 
 **Q4：Redis 没启动会影响使用吗？**
 

@@ -2,9 +2,11 @@ package api
 
 import (
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"net"
 	"net/http"
 	"net/smtp"
 	"time"
@@ -158,13 +160,64 @@ func sendEmail(to, subject, body string) error {
 	if port == "" {
 		port = "587"
 	}
-	auth := smtp.PlainAuth("", smtpConfig.User, smtpConfig.Pass, smtpConfig.Host)
+	addr := net.JoinHostPort(smtpConfig.Host, port)
+
+	var client *smtp.Client
+	if port == "465" {
+		// 465 使用隐式 TLS（SMTPS）
+		conn, err := tls.Dial("tcp", addr, &tls.Config{ServerName: smtpConfig.Host})
+		if err != nil {
+			return err
+		}
+		client, err = smtp.NewClient(conn, smtpConfig.Host)
+		if err != nil {
+			conn.Close()
+			return err
+		}
+	} else {
+		// 587 / 25 等使用 STARTTLS
+		c, err := smtp.Dial(addr)
+		if err != nil {
+			return err
+		}
+		if ok, _ := c.Extension("STARTTLS"); ok {
+			if err := c.StartTLS(&tls.Config{ServerName: smtpConfig.Host}); err != nil {
+				c.Close()
+				return err
+			}
+		}
+		client = c
+	}
+	defer client.Close()
+
+	if ok, _ := client.Extension("AUTH"); ok {
+		if err := client.Auth(smtp.PlainAuth("", smtpConfig.User, smtpConfig.Pass, smtpConfig.Host)); err != nil {
+			return err
+		}
+	}
+
 	fromHeader := smtpConfig.From
 	if smtpConfig.Sender != "" {
 		fromHeader = fmt.Sprintf("%s <%s>", smtpConfig.Sender, smtpConfig.From)
 	}
 	msg := fmt.Sprintf("From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s",
 		fromHeader, to, subject, body)
-	addr := fmt.Sprintf("%s:%s", smtpConfig.Host, port)
-	return smtp.SendMail(addr, auth, smtpConfig.From, []string{to}, []byte(msg))
+
+	if err := client.Mail(smtpConfig.From); err != nil {
+		return err
+	}
+	if err := client.Rcpt(to); err != nil {
+		return err
+	}
+	w, err := client.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write([]byte(msg)); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return client.Quit()
 }
