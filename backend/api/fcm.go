@@ -168,6 +168,13 @@ func SendFCMPush(userId, title, body string) {
 					"title": title,
 					"body":  body,
 				},
+				"android": map[string]interface{}{
+					"priority": "high",
+					"notification": map[string]string{
+						"channel_id": "chat_v2",
+						"sound":      "default",
+					},
+				},
 			},
 		}
 		data, _ := json.Marshal(msg)

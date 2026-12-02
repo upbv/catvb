@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../providers/app_state.dart';
+import '../services/notifications.dart';
 import 'profile_settings.dart';
 import 'security_settings.dart';
 
@@ -41,6 +42,21 @@ class SettingsScreen extends StatelessWidget {
                 activeColor: AppTheme.black,
               ),
             ]),
+          ),
+          SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: () => SystemNotifications.show(title: 'Catvb', body: '通知测试成功'),
+              icon: const Icon(Icons.notifications_active_outlined, size: 18),
+              label: const Text('Test Notification'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.textPrimary,
+                side: BorderSide(color: AppTheme.border),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
           ),
           SizedBox(height: 24),
           SizedBox(width: double.infinity, height: 44, child: OutlinedButton(onPressed: () => app.logout(), style: OutlinedButton.styleFrom(foregroundColor: AppTheme.accent, side: BorderSide(color: AppTheme.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))), child: Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary)))),
